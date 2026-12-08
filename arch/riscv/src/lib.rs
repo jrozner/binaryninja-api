@@ -1130,6 +1130,20 @@ impl<D: RiscVDisassembler> Architecture for RiscVArch<D> {
                             ));
                         }
                         _ => {
+                            // Sized as the operation's width, so a constant
+                            // search finds the value: on RV64 too, the `*w`
+                            // operations' immediates, `lui`'s value and
+                            // `auipc`'s offset are 4 bytes.
+                            let size = match op {
+                                Op::AddIW(..)
+                                | Op::SllIW(..)
+                                | Op::SrlIW(..)
+                                | Op::SraIW(..)
+                                | Op::RorIW(..)
+                                | Op::Lui(..)
+                                | Op::Auipc(..) => 4,
+                                _ => self.address_size(),
+                            };
                             res.push(InstructionTextToken::new(
                                 &match i {
                                     -0x8_0000..=-1 => format!("-0x{:x}", -i),
@@ -1137,7 +1151,7 @@ impl<D: RiscVDisassembler> Architecture for RiscVArch<D> {
                                 },
                                 Integer {
                                     value: i as u64,
-                                    size: None,
+                                    size: Some(size),
                                     operand: None,
                                 },
                             ));
@@ -1156,7 +1170,7 @@ impl<D: RiscVDisassembler> Architecture for RiscVArch<D> {
                         },
                         Integer {
                             value: i as u64,
-                            size: None,
+                            size: Some(self.address_size()),
                             operand: None,
                         },
                     ));
